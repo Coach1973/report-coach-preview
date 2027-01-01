@@ -826,18 +826,22 @@ function goToEpisode(newIdx) {
   else document.getElementById(`ep${EPS[state.idx].n}`).scrollIntoView({ behavior: "smooth" });
 }
 
-function setMode(mode) {
+let suppressHideUntil = 0;
+function setMode(mode, isInit = false) {
   state.mode = mode;
   saveState();
   syncUI();
+  suppressHideUntil = Date.now() + 450;
+  topHeader.classList.remove("hidden");
   if (mode === "book") {
     renderBook();
   } else if (mode === "swipe") {
     renderSwipe();
-  } else {
+  } else if (!(isInit && state.idx === 0)) {
     requestAnimationFrame(() => {
       const target = document.getElementById(`ep${EPS[state.idx].n}`);
       if (target) target.scrollIntoView({ behavior: "instant" });
+      lastY = window.scrollY;
     });
   }
 }
@@ -886,6 +890,7 @@ window.addEventListener("scroll", () => {
   const y = window.scrollY;
   const max = document.documentElement.scrollHeight - window.innerHeight || 1;
   document.getElementById("progress").style.width = `${Math.min(100, Math.round((y / max) * 100))}%`;
+  if (Date.now() < suppressHideUntil) { lastY = y; return; }
   if (y > 80 && y > lastY + 8) topHeader.classList.add("hidden");
   else if (y < lastY - 8 || y < 60) topHeader.classList.remove("hidden");
   lastY = y;
@@ -922,7 +927,7 @@ if (hm) {
   if (found >= 0) state.idx = found;
 }
 
-setMode(state.mode);
+setMode(state.mode, true);
 </script>
 </body>
 </html>
