@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>《報告教練》漫畫｜雙端流暢試看版・大樹教練</title>
+<meta name="description" content="大樹教練把 AI 養成特助的真實踩坑紀錄。電腦看完整六格繪本，手機看 LINE WEBTOON 條漫直滑或 IG 跟手橫滑卡片。">
+<meta property="og:title" content="《報告教練》漫畫｜大樹教練">
+<meta property="og:description" content="把 AI 養成特助的真實踩坑紀錄——電腦整集繪本、手機條漫直滑與跟手橫滑。">
+<meta property="og:image" content="images/ep1.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#121620;
+  --surface:#1a2130;
+  --surface-2:#222b3e;
+  --border:rgba(255,255,255,.10);
+  --text:#f3f0e8;
+  --muted:#aeb6c8;
+  --gold:#f0d9a8;
+  --accent:#c83e31;
+  --accent-hover:#df4b3d;
+  --header-h:58px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  font-family:"Noto Sans TC",system-ui,-apple-system,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.6;
+  overflow-x:clip;
+}
+
+/* Top reading progress */
+#progress{
+  position:fixed;top:0;left:0;height:3px;width:0;
+  background:linear-gradient(90deg,var(--accent),var(--gold));
+  z-index:120;transition:width .12s linear;
+}
+
+/* Slim, auto-hiding top bar */
+header{
+  position:fixed;top:0;left:0;right:0;height:var(--header-h);
+  z-index:100;
+  background:rgba(18,22,32,.92);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+  padding:0 16px;
+  transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .25s ease;
+}
+header.hidden{transform:translateY(-100%);opacity:.02;pointer-events:none}
+
+.brand{
+  display:flex;align-items:center;gap:8px;
+  color:#fff;text-decoration:none;
+  font-family:"Noto Serif TC",serif;font-weight:900;font-size:20px;
+  white-space:nowrap;letter-spacing:.02em;
+}
+.brand-badge{
+  font-family:"Noto Sans TC",sans-serif;font-size:11px;font-weight:700;
+  background:rgba(200,62,49,.22);color:#ff9b91;
+  border:1px solid rgba(200,62,49,.45);
+  padding:2px 8px;border-radius:999px;
+}
+
+.mode-switch{
+  display:inline-flex;align-items:center;
+  background:rgba(255,255,255,.07);
+  border:1px solid var(--border);
+  border-radius:999px;padding:3px;gap:2px;
+  margin-left:auto;
+}
+.mode-btn{
+  border:0;background:transparent;color:var(--muted);
+  font:inherit;font-size:13px;font-weight:700;
+  padding:6px 12px;border-radius:999px;cursor:pointer;
+  white-space:nowrap;transition:all .18s ease;
+}
+.mode-btn:hover{color:#fff}
+.mode-btn[aria-pressed="true"]{
+  background:var(--accent);color:#fff;
+  box-shadow:0 2px 10px rgba(200,62,49,.38);
+}
+
+#epSelect{
+  font:inherit;font-size:13px;font-weight:700;
+  color:var(--gold);background:var(--surface);
+  border:1px solid rgba(240,217,168,.35);
+  border-radius:999px;padding:6px 12px;cursor:pointer;
+  max-width:128px;
+}
+
+/* Main workspace offset for fixed header */
+.app-body{padding-top:var(--header-h)}
+
+/* =========================================================
+   MODE 1: DESKTOP BOOK VIEW (Complete 6-panel picture book)
+   ========================================================= */
+#bookView{display:none}
+body[data-mode="book"] #bookView{
+  display:grid;
+  grid-template-columns:272px 1fr;
+  height:calc(100dvh - var(--header-h));
+  overflow:hidden;
+}
+
+.sidebar{
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+}
+.sidebar-head{
+  padding:16px 18px 12px;
+  border-bottom:1px solid var(--border);
+}
+.sidebar-head h2{
+  margin:0;font-family:"Noto Serif TC",serif;font-size:17px;color:var(--gold);
+}
+.sidebar-head p{
+  margin:4px 0 0;font-size:12px;color:var(--muted);
+}
+.ep-list{
+  flex:1;overflow-y:auto;padding:10px;
+  display:flex;flex-direction:column;gap:4px;
+}
+.ep-item{
+  width:100%;text-align:left;cursor:pointer;
+  background:transparent;border:1px solid transparent;
+  color:var(--text);border-radius:12px;
+  padding:10px 12px;display:flex;align-items:flex-start;gap:10px;
+  font:inherit;transition:all .16s ease;
+}
+.ep-item:hover{background:rgba(255,255,255,.05)}
+.ep-item.active{
+  background:rgba(200,62,49,.16);
+  border-color:rgba(200,62,49,.5);
+}
+.ep-num{
+  flex:0 0 auto;min-width:34px;text-align:center;
+  font-size:12px;font-weight:900;
+  background:rgba(255,255,255,.08);color:var(--gold);
+  border-radius:8px;padding:3px 6px;margin-top:2px;
+}
+.ep-item.active .ep-num{background:var(--accent);color:#fff}
+.ep-title{font-size:14px;font-weight:500;line-height:1.4;color:#e9ecf2}
+.ep-item.active .ep-title{font-weight:700;color:#fff}
+
+.book-stage-wrap{
+  position:relative;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:14px 68px 10px;
+  overflow:hidden;
+  background:radial-gradient(circle at 50% 42%, #1d2538 0%, #121620 75%);
+}
+.book-canvas{
+  flex:1;min-height:0;width:100%;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;
+}
+.book-img{
+  max-height:100%;
+  max-width:100%;
+  width:auto;height:auto;
+  border-radius:12px;
+  box-shadow:0 20px 56px rgba(0,0,0,.62), 0 0 0 1px rgba(255,255,255,.08);
+  cursor:zoom-in;
+  transition:opacity .22s ease, transform .22s ease;
+  user-select:none;
+}
+.book-img.switching{opacity:.18;transform:scale(.985)}
+
+.nav-arrow{
+  position:absolute;top:50%;transform:translateY(-50%);
+  width:48px;height:84px;border-radius:14px;
+  border:1px solid var(--border);
+  background:rgba(26,33,48,.76);color:#fff;
+  font-size:32px;line-height:1;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .18s ease;z-index:10;
+}
+.nav-arrow:hover:not(:disabled){background:var(--accent);border-color:var(--accent)}
+.nav-arrow:disabled{opacity:.22;cursor:default}
+#bookPrev{left:14px}
+#bookNext{right:14px}
+
+.book-bar{
+  width:100%;max-width:760px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 4px 2px;
+  font-size:14px;color:var(--muted);
+}
+.book-meta{display:flex;align-items:center;gap:8px;min-width:0}
+.book-meta strong{color:var(--gold);white-space:nowrap}
+.book-meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e6e9f0}
+.book-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.pill-btn{
+  border:1px solid rgba(240,217,168,.32);
+  background:rgba(255,255,255,.05);
+  color:var(--gold);text-decoration:none;
+  font:inherit;font-size:13px;font-weight:700;
+  padding:6px 13px;border-radius:999px;cursor:pointer;
+  transition:all .16s ease;white-space:nowrap;
+}
+.pill-btn:hover{background:var(--gold);color:#121620}
+.pill-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.pill-btn.primary:hover{background:var(--accent-hover)}
+
+/* =========================================================
+   MODE 2: WEBTOON VERTICAL SCROLL (Mobile native favorite)
+   ========================================================= */
+#webtoonView{display:none}
+body[data-mode="webtoon"] #webtoonView{display:block}
+
+.wt-hero{
+  max-width:560px;margin:0 auto;
+  padding:28px 20px 12px;text-align:center;
+}
+.wt-badge{
+  display:inline-block;font-size:12px;font-weight:700;
+  color:var(--gold);background:rgba(240,217,168,.12);
+  border:1px solid rgba(240,217,168,.32);
+  padding:4px 12px;border-radius:999px;
+}
+.wt-hero h1{
+  margin:12px 0 8px;
+  font-family:"Noto Serif TC",serif;font-size:32px;line-height:1.28;color:#fff;
+}
+.wt-hero p{margin:0;font-size:15px;color:var(--muted)}
+
+.wt-chips{
+  max-width:560px;margin:14px auto 4px;padding:0 16px;
+  display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
+}
+.wt-chips::-webkit-scrollbar{display:none}
+.wt-chip{
+  flex:0 0 auto;text-decoration:none;
+  font-size:13px;font-weight:700;color:var(--muted);
+  background:var(--surface);border:1px solid var(--border);
+  padding:6px 14px;border-radius:999px;transition:all .16s ease;
+}
+.wt-chip.active,.wt-chip:hover{
+  background:var(--accent);border-color:var(--accent);color:#fff;
+}
+
+.wt-stream{
+  max-width:560px;margin:0 auto;padding:8px 0 28px;
+}
+.wt-ep{
+  margin:0 0 36px;
+  scroll-margin-top:68px;
+}
+.wt-ep-head{
+  padding:22px 18px 14px;text-align:center;
+}
+.wt-ep-num{
+  display:inline-block;font-size:12px;font-weight:900;letter-spacing:.08em;
+  color:#fff;background:var(--accent);
+  padding:3px 12px;border-radius:999px;margin-bottom:8px;
+}
+.wt-ep-head h2{
+  margin:0;font-family:"Noto Serif TC",serif;font-size:22px;line-height:1.4;color:#fff;
+}
+.wt-panels{
+  display:flex;flex-direction:column;gap:14px;
+  padding:0 10px;
+}
+.wt-panel-card{
+  position:relative;border-radius:12px;overflow:hidden;
+  background:#fff;
+  box-shadow:0 10px 28px rgba(0,0,0,.42);
+}
+.wt-panel-card img{
+  display:block;width:100%;height:auto;
+}
+.wt-end-card{
+  margin:18px 10px 0;padding:16px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;text-align:center;
+}
+.wt-end-quote{
+  font-size:15px;font-weight:700;color:var(--gold);margin:0 0 12px;
+}
+.wt-end-actions{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:8px;
+}
+
+/* =========================================================
+   MODE 3: IG-STYLE NATIVE SWIPE CAROUSEL (scroll-snap)
+   ========================================================= */
+#swipeView{display:none}
+body[data-mode="swipe"] #swipeView{
+  display:flex;flex-direction:column;
+  height:calc(100dvh - var(--header-h));
+  overflow:hidden;
+  background:radial-gradient(circle at 50% 40%, #1c2436 0%, #121620 78%);
+}
+
+.sw-top{
+  padding:12px 16px 6px;text-align:center;
+}
+.sw-ep-label{
+  font-size:12px;font-weight:900;color:#ff9b91;letter-spacing:.06em;
+}
+.sw-ep-title{
+  margin:2px 0 0;font-family:"Noto Serif TC",serif;
+  font-size:19px;font-weight:900;color:#fff;
+}
+
+.sw-track-wrap{
+  flex:1;min-height:0;position:relative;
+  display:flex;align-items:center;
+}
+.sw-track{
+  width:100%;height:100%;
+  display:flex;align-items:center;
+  overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x mandatory;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+.sw-track::-webkit-scrollbar{display:none}
+
+.sw-slide{
+  flex:0 0 100%;height:100%;
+  scroll-snap-align:center;
+  scroll-snap-stop:always;
+  display:flex;align-items:center;justify-content:center;
+  padding:8px 16px;
+}
+.sw-slide img{
+  max-width:min(100%, 540px);
+  max-height:100%;
+  width:auto;height:auto;
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 16px 44px rgba(0,0,0,.55);
+  user-select:none;
+}
+.sw-next-card{
+  width:min(100%, 420px);
+  background:var(--surface);
+  border:1px solid rgba(240,217,168,.28);
+  border-radius:18px;padding:28px 22px;text-align:center;
+  box-shadow:0 16px 44px rgba(0,0,0,.45);
+}
+.sw-next-card h3{
+  margin:8px 0 6px;font-family:"Noto Serif TC",serif;font-size:22px;color:#fff;
+}
+.sw-next-card p{margin:0 0 18px;font-size:14px;color:var(--muted)}
+
+.sw-bottom{
+  padding:8px 16px calc(14px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+.sw-dots{display:flex;align-items:center;gap:7px}
+.sw-dot{
+  width:8px;height:8px;border-radius:999px;
+  background:rgba(255,255,255,.24);border:0;padding:0;cursor:pointer;
+  transition:all .2s ease;
+}
+.sw-dot.active{width:24px;background:var(--accent)}
+.sw-controls{
+  display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);
+}
+
+/* Lightbox for Desktop zoom / panel inspection */
+#lightbox{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(9,12,18,.94);
+  backdrop-filter:blur(8px);
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  padding:20px;
+}
+#lightbox.open{display:flex}
+#lbClose{
+  position:absolute;top:16px;right:18px;
+  width:42px;height:42px;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface);color:#fff;
+  font-size:22px;cursor:pointer;
+}
+#lbImg{
+  max-width:min(92vw, 640px);max-height:78dvh;
+  border-radius:14px;background:#fff;
+  box-shadow:0 20px 60px rgba(0,0,0,.7);
+}
+.lb-bar{
+  margin-top:14px;display:flex;align-items:center;gap:14px;
+  color:var(--gold);font-size:15px;font-weight:700;
+}
+
+/* Footer (shown in webtoon mode) */
+footer{
+  background:#0e1320;border-top:1px solid var(--border);
+  color:var(--muted);text-align:center;
+  padding:28px 20px 36px;font-size:14px;line-height:2;
+}
+footer a{color:var(--gold);text-decoration:none}
+footer a:hover{text-decoration:underline}
+body[data-mode="book"] footer,
+body[data-mode="swipe"] footer{display:none}
+
+/* Toast */
+#toast{
+  position:fixed;left:50%;bottom:24px;
+  transform:translateX(-50%) translateY(16px);
+  background:var(--surface-2);color:#fff;
+  border:1px solid rgba(240,217,168,.35);
+  padding:10px 20px;border-radius:999px;
+  font-size:14px;font-weight:700;
+  opacity:0;pointer-events:none;transition:.25s ease;z-index:250;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Responsive adjustments */
+@media(max-width:899px){
+  body[data-mode="book"] #bookView{
+    grid-template-columns:1fr;
+  }
+  .sidebar{display:none}
+  .book-stage-wrap{padding:10px 10px 8px}
+  .nav-arrow{width:38px;height:64px;font-size:26px;background:rgba(18,22,32,.6)}
+  #bookPrev{left:6px}
+  #bookNext{right:6px}
+  .brand-badge{display:none}
+  .brand{font-size:17px}
+  .mode-btn{padding:6px 9px;font-size:12px}
+  #epSelect{max-width:92px;padding:6px 8px;font-size:12px}
+  .sw-arrow{display:none}
+}
+</style>
+</head>
+<body data-mode="book">
+<div id="progress"></div>
+
+<header id="topHeader">
+  <a class="brand" href="#top" id="brandTop">《報告教練》<span class="brand-badge">雙端試看版</span></a>
+  <div class="mode-switch" role="group" aria-label="閱讀模式切換">
+    <button class="mode-btn" data-mode-btn="book" aria-pressed="true">整集繪本</button>
+    <button class="mode-btn" data-mode-btn="webtoon" aria-pressed="false">條漫直滑</button>
+    <button class="mode-btn" data-mode-btn="swipe" aria-pressed="false">跟手橫滑</button>
+  </div>
+  <select id="epSelect" aria-label="快速選集"></select>
+</header>
+
+<div class="app-body">
+  <!-- MODE 1: DESKTOP PICTURE-BOOK VIEW -->
+  <section id="bookView" aria-label="整集繪本閱讀">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <h2>《報告教練》共 11 集</h2>
+        <p>點左邊秒換集・鍵盤 ← → 翻集・點圖可逐格放大</p>
+      </div>
+      <div class="ep-list" id="sidebarList"></div>
+    </aside>
+    <div class="book-stage-wrap">
+      <button class="nav-arrow" id="bookPrev" aria-label="上一集">‹</button>
+      <div class="book-canvas">
+        <img id="bookImg" class="book-img" src="images/ep1.webp" alt="報告教練漫畫整集">
+      </div>
+      <button class="nav-arrow" id="bookNext" aria-label="下一集">›</button>
+      <div class="book-bar">
+        <div class="book-meta">
+          <strong id="bookEpNum">第 1 集</strong>
+          <span id="bookEpTitle">讀信就是執行，不用等老闆再確認一次</span>
+        </div>
+        <div class="book-actions">
+          <button class="pill-btn" id="bookZoomBtn">逐格放大</button>
+          <a class="pill-btn" id="bookDlBtn" href="images/ep1.webp" download="報告教練-第1集.webp">下載本集</a>
+          <button class="pill-btn primary" id="bookShareBtn">分享</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODE 2: WEBTOON VERTICAL SCROLL -->
+  <section id="webtoonView" aria-label="條漫直滑閱讀">
+    <div class="wt-hero" id="top">
+      <span class="wt-badge">手機條漫直滑・往下滑自動全螢幕</span>
+      <h1>把 AI 養成特助，<br>我踩過的坑</h1>
+      <p>大樹教練真實踩坑紀錄。單格滿寬銳利呈現，也可以在上方一鍵切換「跟手橫滑」或「整集繪本」。</p>
+    </div>
+    <nav class="wt-chips" id="wtChips" aria-label="集數快速跳轉"></nav>
+    <main class="wt-stream" id="wtStream"></main>
+  </section>
+
+  <!-- MODE 3: IG-STYLE SWIPE CAROUSEL -->
+  <section id="swipeView" aria-label="跟手橫滑卡片閱讀">
+    <div class="sw-top">
+      <div class="sw-ep-label" id="swEpLabel">第 1 集 · 共 6 格</div>
+      <h2 class="sw-ep-title" id="swEpTitle">讀信就是執行，不用等老闆再確認一次</h2>
+    </div>
+    <div class="sw-track-wrap">
+      <button class="nav-arrow sw-arrow" id="swPrev" style="left:16px" aria-label="上一格">‹</button>
+      <div class="sw-track" id="swTrack"></div>
+      <button class="nav-arrow sw-arrow" id="swNext" style="right:16px" aria-label="下一格">›</button>
+    </div>
+    <div class="sw-bottom">
+      <div class="sw-dots" id="swDots"></div>
+      <div class="sw-controls">
+        <button class="pill-btn" id="swPrevEp">← 上一集</button>
+        <span id="swCounter">第 1 / 6 格</span>
+        <button class="pill-btn primary" id="swNextEp">下一集 →</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- LIGHTBOX FOR PANEL ZOOM -->
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="單格放大檢視">
+  <button id="lbClose" aria-label="關閉放大">✕</button>
+  <img id="lbImg" src="" alt="單格放大">
+  <div class="lb-bar">
+    <button class="pill-btn" id="lbPrev">‹ 上一格</button>
+    <span id="lbInfo">第 1 集 · 第 1 / 6 格</span>
+    <button class="pill-btn primary" id="lbNext">下一格 ›</button>
+  </div>
+</div>
+
+<footer>
+  <div>本網頁由 Google Antigravity 製作（《報告教練》雙端流暢試看版）</div>
+  <div>出品人 <a href="https://www.bymyway.com/">大樹教練</a></div>
+  <div>友善連結 <a href="https://event.bymyway.com/curated/rongtree/">榮樹下</a></div>
+  <div><a href="https://event.bymyway.com/curated/skyteam/">顧問師天團・人才軍火庫</a></div>
+</footer>
+
+<div id="toast" role="status"></div>
+
+<script>
+const EPS = [
+  {n:1,  t:"讀信就是執行，不用等老闆再確認一次"},
+  {n:2,  t:"搜不到不等於沒有，先換關鍵字再下結論"},
+  {n:3,  t:"交付之前先自己檢查，不要讓老闆當檢查員"},
+  {n:4,  t:"授權了就自己去看，不要叫老闆截圖給你"},
+  {n:5,  t:"報告先講結論，老闆沒時間看十頁"},
+  {n:6,  t:"問太多，先做一版"},
+  {n:7,  t:"太專業，說人話"},
+  {n:9,  t:"沒試過，不要輕易說找不到"},
+  {n:10, t:"不要讓我當查核員"},
+  {n:11, t:"同名同姓，先核對社群帳號"},
+  {n:12, t:"報告要圖文，不要丟文字檔"}
+];
+
+const STORAGE_KEY = "report_coach_preview_v1";
+const isDesktop = () => window.matchMedia("(min-width: 900px)").matches;
+let state = { idx: 0, mode: isDesktop() ? "book" : "webtoon" };
+
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+  if (saved && typeof saved.idx === "number" && saved.idx >= 0 && saved.idx < EPS.length) {
+    state.idx = saved.idx;
+  }
+  if (saved && ["book", "webtoon", "swipe"].includes(saved.mode)) {
+    // Respect device default on first load unless user explicitly chose on same device class
+    if (saved.device === (isDesktop() ? "desktop" : "mobile")) state.mode = saved.mode;
+  }
+} catch (_) {}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      idx: state.idx,
+      mode: state.mode,
+      device: isDesktop() ? "desktop" : "mobile"
+    }));
+  } catch (_) {}
+}
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._tm);
+  toast._tm = setTimeout(() => t.classList.remove("show"), 2400);
+}
+
+function shareEpisode(ep) {
+  const url = `${location.origin}${location.pathname}#ep${ep.n}`;
+  const data = { title: `《報告教練》第 ${ep.n} 集`, text: `《報告教練》第 ${ep.n} 集：${ep.t}（大樹教練）`, url };
+  if (navigator.share) {
+    navigator.share(data).catch(() => {});
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(() => toast(`第 ${ep.n} 集連結已複製！`));
+  } else {
+    toast(url);
+  }
+}
+
+/* Populate Episode Selector & Sidebar & Webtoon Stream */
+const epSelect = document.getElementById("epSelect");
+const sidebarList = document.getElementById("sidebarList");
+const wtChips = document.getElementById("wtChips");
+const wtStream = document.getElementById("wtStream");
+
+EPS.forEach((ep, i) => {
+  // Select dropdown
+  const opt = document.createElement("option");
+  opt.value = i;
+  opt.textContent = `第 ${ep.n} 集`;
+  epSelect.appendChild(opt);
+
+  // Desktop sidebar item
+  const btn = document.createElement("button");
+  btn.className = "ep-item";
+  btn.dataset.idx = i;
+  btn.innerHTML = `<span class="ep-num">EP ${ep.n}</span><span class="ep-title">${ep.t}</span>`;
+  btn.onclick = () => goToEpisode(i);
+  sidebarList.appendChild(btn);
+
+  // Webtoon chip
+  const chip = document.createElement("a");
+  chip.className = "wt-chip";
+  chip.href = `#ep${ep.n}`;
+  chip.dataset.idx = i;
+  chip.textContent = `第 ${ep.n} 集`;
+  chip.onclick = (e) => {
+    e.preventDefault();
+    state.idx = i;
+    saveState();
+    syncUI();
+    document.getElementById(`ep${ep.n}`).scrollIntoView({ behavior: "smooth" });
+  };
+  wtChips.appendChild(chip);
+
+  // Webtoon article with 6 crisp sliced images
+  const art = document.createElement("article");
+  art.className = "wt-ep";
+  art.id = `ep${ep.n}`;
+  art.dataset.idx = i;
+  let panelsHtml = "";
+  for (let p = 1; p <= 6; p++) {
+    panelsHtml += `<div class="wt-panel-card"><img src="images/panels/ep${ep.n}-${p}.webp" alt="報告教練第${ep.n}集第${p}格" loading="${i === 0 && p <= 2 ? 'eager' : 'lazy'}" decoding="async"></div>`;
+  }
+  const nextEp = EPS[i + 1];
+  art.innerHTML = `
+    <div class="wt-ep-head">
+      <span class="wt-ep-num">第 ${ep.n} 集</span>
+      <h2>${ep.t}</h2>
+    </div>
+    <div class="wt-panels">${panelsHtml}</div>
+    <div class="wt-end-card">
+      <p class="wt-end-quote">「${ep.t}」</p>
+      <div class="wt-end-actions">
+        <a class="pill-btn" href="images/ep${ep.n}.webp" download="報告教練-第${ep.n}集.webp">下載完整六格</a>
+        <button class="pill-btn primary" data-share="${i}">分享這集</button>
+        ${nextEp ? `<button class="pill-btn" data-jump="${i + 1}">看第 ${nextEp.n} 集 ↓</button>` : `<span class="pill-btn" style="opacity:.6;cursor:default">已是最新一集</span>`}
+      </div>
+    </div>
+  `;
+  wtStream.appendChild(art);
+});
+
+wtStream.addEventListener("click", (e) => {
+  const s = e.target.closest("[data-share]");
+  if (s) shareEpisode(EPS[Number(s.dataset.share)]);
+  const j = e.target.closest("[data-jump]");
+  if (j) {
+    const ni = Number(j.dataset.jump);
+    document.getElementById(`ep${EPS[ni].n}`).scrollIntoView({ behavior: "smooth" });
+  }
+});
+
+/* Render Book Mode */
+const bookImg = document.getElementById("bookImg");
+function renderBook() {
+  const ep = EPS[state.idx];
+  bookImg.classList.add("switching");
+  const nextSrc = `images/ep${ep.n}.webp`;
+  const preload = new Image();
+  preload.onload = () => {
+    bookImg.src = nextSrc;
+    bookImg.alt = `報告教練第 ${ep.n} 集：${ep.t}`;
+    requestAnimationFrame(() => bookImg.classList.remove("switching"));
+  };
+  preload.src = nextSrc;
+  // Preload adjacent episodes for instant flipping
+  if (EPS[state.idx + 1]) new Image().src = `images/ep${EPS[state.idx + 1].n}.webp`;
+  if (EPS[state.idx - 1]) new Image().src = `images/ep${EPS[state.idx - 1].n}.webp`;
+
+  document.getElementById("bookEpNum").textContent = `第 ${ep.n} 集`;
+  document.getElementById("bookEpTitle").textContent = ep.t;
+  const dl = document.getElementById("bookDlBtn");
+  dl.href = nextSrc;
+  dl.setAttribute("download", `報告教練-第${ep.n}集.webp`);
+  document.getElementById("bookPrev").disabled = state.idx === 0;
+  document.getElementById("bookNext").disabled = state.idx === EPS.length - 1;
+}
+
+/* Render IG-Style Native Swipe Mode */
+const swTrack = document.getElementById("swTrack");
+const swDots = document.getElementById("swDots");
+let swSlideIdx = 0;
+
+function renderSwipe() {
+  const ep = EPS[state.idx];
+  const nextEp = EPS[state.idx + 1];
+  document.getElementById("swEpLabel").textContent = `第 ${ep.n} 集 · 左右跟手滑動`;
+  document.getElementById("swEpTitle").textContent = ep.t;
+  document.getElementById("swPrevEp").disabled = state.idx === 0;
+  document.getElementById("swNextEp").disabled = state.idx === EPS.length - 1;
+
+  swTrack.innerHTML = "";
+  for (let p = 1; p <= 6; p++) {
+    const slide = document.createElement("div");
+    slide.className = "sw-slide";
+    slide.innerHTML = `<img src="images/panels/ep${ep.n}-${p}.webp" alt="第${ep.n}集第${p}格" draggable="false">`;
+    swTrack.appendChild(slide);
+  }
+  // 7th slide: smooth end / next episode card
+  const endSlide = document.createElement("div");
+  endSlide.className = "sw-slide";
+  endSlide.innerHTML = `
+    <div class="sw-next-card">
+      <span class="wt-ep-num">第 ${ep.n} 集 完</span>
+      <h3>「${ep.t}」</h3>
+      <p>${nextEp ? `下一集：第 ${nextEp.n} 集《${nextEp.t}》` : "您已看完目前全部 11 集！"}</p>
+      <div class="wt-end-actions">
+        ${nextEp ? `<button class="pill-btn primary" id="swGoNextCard">接著看第 ${nextEp.n} 集 →</button>` : ""}
+        <a class="pill-btn" href="images/ep${ep.n}.webp" download="報告教練-第${ep.n}集.webp">下載完整六格</a>
+        <button class="pill-btn" id="swShareCard">分享這集</button>
+      </div>
+    </div>
+  `;
+  swTrack.appendChild(endSlide);
+
+  swDots.innerHTML = "";
+  for (let i = 0; i < 7; i++) {
+    const d = document.createElement("button");
+    d.className = "sw-dot" + (i === 0 ? " active" : "");
+    d.setAttribute("aria-label", i < 6 ? `第 ${i + 1} 格` : "本集結尾");
+    d.onclick = () => swTrack.scrollTo({ left: i * swTrack.clientWidth, behavior: "smooth" });
+    swDots.appendChild(d);
+  }
+  swSlideIdx = 0;
+  swTrack.scrollLeft = 0;
+  updateSwipeIndicator(0);
+
+  const goBtn = document.getElementById("swGoNextCard");
+  if (goBtn) goBtn.onclick = () => goToEpisode(state.idx + 1);
+  document.getElementById("swShareCard").onclick = () => shareEpisode(ep);
+}
+
+function updateSwipeIndicator(i) {
+  swSlideIdx = i;
+  swDots.querySelectorAll(".sw-dot").forEach((d, idx) => d.classList.toggle("active", idx === i));
+  document.getElementById("swCounter").textContent = i < 6 ? `第 ${i + 1} / 6 格` : `第 ${EPS[state.idx].n} 集 完`;
+  document.getElementById("progress").style.width = `${Math.round(((i + 1) / 7) * 100)}%`;
+}
+
+let swRaf = 0;
+swTrack.addEventListener("scroll", () => {
+  cancelAnimationFrame(swRaf);
+  swRaf = requestAnimationFrame(() => {
+    const w = swTrack.clientWidth || 1;
+    const i = Math.max(0, Math.min(6, Math.round(swTrack.scrollLeft / w)));
+    if (i !== swSlideIdx) updateSwipeIndicator(i);
+  });
+}, { passive: true });
+
+document.getElementById("swPrev").onclick = () => {
+  if (swSlideIdx > 0) swTrack.scrollTo({ left: (swSlideIdx - 1) * swTrack.clientWidth, behavior: "smooth" });
+  else if (state.idx > 0) goToEpisode(state.idx - 1);
+};
+document.getElementById("swNext").onclick = () => {
+  if (swSlideIdx < 6) swTrack.scrollTo({ left: (swSlideIdx + 1) * swTrack.clientWidth, behavior: "smooth" });
+  else if (state.idx < EPS.length - 1) goToEpisode(state.idx + 1);
+};
+document.getElementById("swPrevEp").onclick = () => { if (state.idx > 0) goToEpisode(state.idx - 1); };
+document.getElementById("swNextEp").onclick = () => { if (state.idx < EPS.length - 1) goToEpisode(state.idx + 1); };
+
+/* Lightbox (Panel-by-Panel Zoom from Book Mode) */
+const lb = document.getElementById("lightbox");
+let lbPanel = 1;
+function openLightbox(panelNum = 1) {
+  lbPanel = panelNum;
+  renderLightbox();
+  lb.classList.add("open");
+}
+function renderLightbox() {
+  const ep = EPS[state.idx];
+  document.getElementById("lbImg").src = `images/panels/ep${ep.n}-${lbPanel}.webp`;
+  document.getElementById("lbInfo").textContent = `第 ${ep.n} 集 · 第 ${lbPanel} / 6 格`;
+}
+document.getElementById("bookImg").onclick = () => openLightbox(1);
+document.getElementById("bookZoomBtn").onclick = () => openLightbox(1);
+document.getElementById("lbClose").onclick = () => lb.classList.remove("open");
+lb.onclick = (e) => { if (e.target === lb) lb.classList.remove("open"); };
+document.getElementById("lbPrev").onclick = () => { lbPanel = lbPanel > 1 ? lbPanel - 1 : 6; renderLightbox(); };
+document.getElementById("lbNext").onclick = () => { lbPanel = lbPanel < 6 ? lbPanel + 1 : 1; renderLightbox(); };
+
+/* Core navigation & mode switching */
+function syncUI() {
+  const ep = EPS[state.idx];
+  document.body.dataset.mode = state.mode;
+  document.querySelectorAll("[data-mode-btn]").forEach(b => {
+    b.setAttribute("aria-pressed", b.dataset.modeBtn === state.mode ? "true" : "false");
+  });
+  epSelect.value = state.idx;
+  sidebarList.querySelectorAll(".ep-item").forEach((el, i) => {
+    el.classList.toggle("active", i === state.idx);
+    if (i === state.idx) el.scrollIntoView({ block: "nearest" });
+  });
+  wtChips.querySelectorAll(".wt-chip").forEach((el, i) => {
+    el.classList.toggle("active", i === state.idx);
+  });
+  document.getElementById("topHeader").classList.remove("hidden");
+  history.replaceState(null, "", `#ep${ep.n}`);
+  if (state.mode === "book") {
+    document.getElementById("progress").style.width = `${Math.round(((state.idx + 1) / EPS.length) * 100)}%`;
+  }
+}
+
+function goToEpisode(newIdx) {
+  state.idx = Math.max(0, Math.min(EPS.length - 1, newIdx));
+  saveState();
+  syncUI();
+  if (state.mode === "book") renderBook();
+  else if (state.mode === "swipe") renderSwipe();
+  else document.getElementById(`ep${EPS[state.idx].n}`).scrollIntoView({ behavior: "smooth" });
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  saveState();
+  syncUI();
+  if (mode === "book") {
+    renderBook();
+  } else if (mode === "swipe") {
+    renderSwipe();
+  } else {
+    requestAnimationFrame(() => {
+      const target = document.getElementById(`ep${EPS[state.idx].n}`);
+      if (target) target.scrollIntoView({ behavior: "instant" });
+    });
+  }
+}
+
+document.querySelectorAll("[data-mode-btn]").forEach(btn => {
+  btn.onclick = () => setMode(btn.dataset.modeBtn);
+});
+epSelect.onchange = () => goToEpisode(Number(epSelect.value));
+document.getElementById("bookPrev").onclick = () => goToEpisode(state.idx - 1);
+document.getElementById("bookNext").onclick = () => goToEpisode(state.idx + 1);
+document.getElementById("bookShareBtn").onclick = () => shareEpisode(EPS[state.idx]);
+document.getElementById("brandTop").onclick = (e) => {
+  e.preventDefault();
+  if (state.mode === "webtoon") window.scrollTo({ top: 0, behavior: "smooth" });
+  else goToEpisode(0);
+};
+
+/* Keyboard shortcuts for effortless desktop reading */
+document.addEventListener("keydown", (e) => {
+  if (lb.classList.contains("open")) {
+    if (e.key === "Escape") lb.classList.remove("open");
+    if (e.key === "ArrowRight") { lbPanel = lbPanel < 6 ? lbPanel + 1 : 1; renderLightbox(); }
+    if (e.key === "ArrowLeft") { lbPanel = lbPanel > 1 ? lbPanel - 1 : 6; renderLightbox(); }
+    return;
+  }
+  if (state.mode === "book") {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === " ") {
+      e.preventDefault();
+      if (state.idx < EPS.length - 1) goToEpisode(state.idx + 1);
+      else toast("已是最新一集");
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (state.idx > 0) goToEpisode(state.idx - 1);
+    }
+  } else if (state.mode === "swipe") {
+    if (e.key === "ArrowRight") document.getElementById("swNext").click();
+    if (e.key === "ArrowLeft") document.getElementById("swPrev").click();
+  }
+});
+
+/* Immersive auto-hide header in Webtoon scroll mode */
+let lastY = 0;
+const topHeader = document.getElementById("topHeader");
+window.addEventListener("scroll", () => {
+  if (state.mode !== "webtoon") return;
+  const y = window.scrollY;
+  const max = document.documentElement.scrollHeight - window.innerHeight || 1;
+  document.getElementById("progress").style.width = `${Math.min(100, Math.round((y / max) * 100))}%`;
+  if (y > 80 && y > lastY + 8) topHeader.classList.add("hidden");
+  else if (y < lastY - 8 || y < 60) topHeader.classList.remove("hidden");
+  lastY = y;
+}, { passive: true });
+
+wtStream.addEventListener("click", (e) => {
+  if (e.target.closest("button, a")) return;
+  if (state.mode === "webtoon" && window.scrollY > 80) {
+    topHeader.classList.toggle("hidden");
+  }
+});
+
+/* Track active episode while scrolling in Webtoon mode */
+const obs = new IntersectionObserver((entries) => {
+  if (state.mode !== "webtoon") return;
+  entries.forEach(en => {
+    if (!en.isIntersecting) return;
+    const i = Number(en.target.dataset.idx);
+    if (i !== state.idx) {
+      state.idx = i;
+      saveState();
+      epSelect.value = i;
+      wtChips.querySelectorAll(".wt-chip").forEach((el, k) => el.classList.toggle("active", k === i));
+      history.replaceState(null, "", `#ep${EPS[i].n}`);
+    }
+  });
+}, { rootMargin: "-30% 0px -55% 0px", threshold: 0 });
+document.querySelectorAll(".wt-ep").forEach(el => obs.observe(el));
+
+/* Read initial hash if any */
+const hm = location.hash.match(/^#ep(\d+)$/);
+if (hm) {
+  const found = EPS.findIndex(e => e.n === Number(hm[1]));
+  if (found >= 0) state.idx = found;
+}
+
+setMode(state.mode);
+</script>
+</body>
+</html>
